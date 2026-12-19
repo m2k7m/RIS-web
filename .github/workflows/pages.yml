@@ -28,7 +28,7 @@ jobs:
       - name: Stage static site
         run: |
           mkdir -p dist
-          cp index.html style.css favicon.svg .nojekyll dist/
+          cp index.html style.css .nojekyll dist/
           cp -r src i18n ICONS dist/
 
       - name: Configure Pages
