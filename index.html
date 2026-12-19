@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <title>RIS</title>
+  <script>
+    document.documentElement.classList.add("page-loading");
+    window.addEventListener("load", () => {
+      document.fonts.ready.then(() => document.documentElement.classList.remove("page-loading"));
+    }, { once: true });
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand" dir="ltr" data-skeleton>RIS <span>web</span><span class="version">v1.0</span></div>
+    <div class="language-picker">
+      <button id="language-toggle" type="button" aria-expanded="false" aria-controls="language-options" data-skeleton disabled>
+        <img class="language-flag" alt=""><span id="current-language">English</span><span class="language-chevron" aria-hidden="true"></span>
+      </button>
+      <div id="language-options" class="language-options" hidden>
+        <ul id="language-list"></ul>
+        <a class="language-contribute" href="https://github.com/m2k7m/RIS-web/tree/main/i18n" target="_blank" rel="noopener noreferrer"><span>Add your language</span> <span class="external-arrow" aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <h1 data-i18n="intro.title" data-skeleton>Reverse search any image.</h1>
+    <p class="lede" data-i18n="intro.description" data-skeleton>Paste a public image URL or upload a file, then search it across multiple reverse image search engines at once.</p>
+    <fieldset class="workflow" aria-label="Search steps" data-i18n-aria-label="steps.label">
+      <span class="active" id="step1" data-skeleton>01 <b data-i18n="steps.source">Upload</b></span><i></i>
+      <span id="step2" data-skeleton>02 <b data-i18n="steps.preview">Preview</b></span><i></i>
+      <span id="step3" data-skeleton>03 <b data-i18n="steps.search">Search</b></span>
+    </fieldset>
+    <div class="section-label">
+      <span data-i18n="source.heading" data-skeleton>01 / IMAGE SOURCE</span>
+    </div>
+    <button class="file-drop" id="drop-zone" type="button" aria-label="Choose an image" data-i18n-aria-label="source.choose" data-skeleton>
+      <svg class="file-drop-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+      <span class="file-drop-text" data-i18n="source.drop">Drop an image here, or <strong data-i18n-slot="browse" data-i18n="source.browse">browse files</strong></span>
+      <span class="file-drop-hint"><span data-i18n="source.formats">PNG, JPG, WebP, GIF, BMP, TIFF &amp; more</span><br><span data-i18n="source.uploadNote">Uploaded only when you hit search</span></span>
+      <span class="file-drop-selected" id="file-selected"></span>
+    </button>
+    <input type="file" id="file-input" accept="image/*">
+    <div class="url-field">
+      <label for="image-url" data-i18n="source.urlLabel" data-skeleton>OR PASTE AN IMAGE URL</label>
+      <div class="url-row">
+        <div class="url-input" data-skeleton>
+          <input id="image-url" type="url" dir="ltr" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/image.jpg" data-i18n-placeholder="source.urlPlaceholder">
+        </div>
+        <button id="paste-url" type="button" class="icon-button" title="Paste from clipboard" data-i18n-title="source.pasteTitle" data-i18n-aria-label="source.pasteTitle" aria-label="Paste from clipboard" data-skeleton>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/></svg>
+        </button>
+      </div>
+      <p id="source-error" class="source-error" role="alert"></p>
+    </div>
+    <section id="preview-section" hidden>
+      <div class="section-label">
+        <span data-i18n="preview.heading">02 / IMAGE PREVIEW</span>
+      </div>
+      <figure class="preview">
+        <img id="preview-image" alt="" referrerpolicy="no-referrer" hidden>
+        <figcaption id="image-meta" hidden></figcaption>
+      </figure>
+      <p class="image-state" id="image-state" aria-live="polite"></p>
+    </section>
+    <button id="search" type="button" data-skeleton disabled>Search</button>
+    <section id="engines-section" aria-label="Reverse image search results" data-i18n-aria-label="engines.heading" hidden>
+      <div id="engine-list" class="engine-list"></div>
+    </section>
+    <section id="history-section">
+      <div class="section-label">
+        <span data-i18n="history.heading" data-skeleton>RECENT SEARCHES</span>
+        <span class="history-actions">
+          <button id="history-toggle" type="button" class="text-link" aria-pressed="true" data-skeleton>History: On</button>
+          <button id="history-clear" type="button" class="text-link" data-i18n="history.clear" data-skeleton hidden>Clear</button>
+        </span>
+      </div>
+      <div id="history-empty" class="history-empty" data-skeleton>No recent searches yet.</div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+    <p class="foot-hint privacy" data-skeleton>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <span data-i18n="about.privacy">Recent searches stay in cookies on this device.</span>
+    </p>
+    <footer>
+      <span data-skeleton>© 2026 <a href="https://github.com/m2k7m" target="_blank" rel="noopener noreferrer">m2k7m</a></span>
+      <a href="https://github.com/m2k7m/RIS-web" target="_blank" rel="noopener noreferrer" data-skeleton><span>View source</span> <span class="external-arrow" aria-hidden="true">↗</span></a>
+    </footer>
+  </main>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
