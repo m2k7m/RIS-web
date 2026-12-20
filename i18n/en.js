@@ -20,9 +20,9 @@ export default {
 		"source.uploadNote": "Uploaded only when you hit search",
 		"source.urlLabel": "OR PASTE AN IMAGE URL",
 		"source.urlPlaceholder": "https://example.com/image.jpg",
-		"source.pasteTitle": "Paste from clipboard",
+		"source.pasteTitle": "Paste an image or link",
 		"source.pasteFailed":
-			"Couldn't read the clipboard. Paste the URL manually.",
+			"Couldn't read the clipboard. Paste the image or link manually.",
 		"source.invalidUrl": "Enter a valid http(s) image URL.",
 		"source.tooLarge": "Image is too large. Choose a file under 20 MB.",
 		"source.notImage": "Choose an image file.",

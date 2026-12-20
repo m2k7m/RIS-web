@@ -36,7 +36,7 @@ const els = {
 	fileInput: $("file-input"),
 	fileSelected: $("file-selected"),
 	imageUrl: $("image-url"),
-	pasteUrl: $("paste-url"),
+	pasteClipboard: $("paste-clipboard"),
 	sourceError: $("source-error"),
 	previewSection: $("preview-section"),
 	previewImage: $("preview-image"),
@@ -113,6 +113,19 @@ function bindEvents() {
 	});
 	window.addEventListener("dragover", (event) => event.preventDefault());
 	window.addEventListener("drop", (event) => event.preventDefault());
+	document.addEventListener("paste", (event) => {
+		const clipboard = event.clipboardData;
+		if (state.busy || event.defaultPrevented || !clipboard) return;
+		const file = Array.from(clipboard.files).find(isImageFile)
+			?? Array.from(clipboard.items ?? [])
+				.find(
+					(item) => item.kind === "file" && item.type.startsWith("image/"),
+				)
+				?.getAsFile();
+		if (!file) return;
+		event.preventDefault();
+		prepareFile(file);
+	});
 
 	els.imageUrl.addEventListener("input", () => {
 		clearTimeout(urlTimer);
@@ -135,11 +148,15 @@ function bindEvents() {
 		event.preventDefault();
 		void runSearch();
 	});
-	els.pasteUrl.addEventListener("click", async () => {
+	els.pasteClipboard.addEventListener("click", async () => {
 		try {
-			const text = await navigator.clipboard.readText();
+			const source = await readClipboardSource();
 			if (state.busy) return;
-			const url = cleanUrl(text);
+			if (source instanceof File) {
+				prepareFile(source);
+				return;
+			}
+			const url = cleanUrl(source);
 			if (!url) {
 				setSourceError("source.invalidUrl");
 				return;
@@ -148,7 +165,7 @@ function bindEvents() {
 			setSourceError();
 			if (state.file || url !== state.imageUrl) prepareUrl(url);
 		} catch {
-			setSourceError("source.pasteFailed");
+			if (!state.busy) setSourceError("source.pasteFailed");
 		}
 	});
 	els.search.addEventListener("click", () => void runSearch());
@@ -173,7 +190,7 @@ function bindEvents() {
 function sync() {
 	els.dropZone.disabled = state.busy;
 	els.imageUrl.disabled = state.busy;
-	els.pasteUrl.disabled = state.busy;
+	els.pasteClipboard.disabled = state.busy;
 	renderSearchButton();
 	renderFileSelected();
 	els.step2.classList.toggle("active", !!state.previewUrl);
@@ -580,6 +597,32 @@ async function uploadToCatbox(file) {
 	} finally {
 		clearTimeout(timer);
 	}
+}
+
+async function readClipboardSource() {
+	const clipboard = navigator.clipboard;
+	if (clipboard?.read) {
+		try {
+			const items = await clipboard.read();
+			for (const item of items) {
+				const type = item.types.find((format) => format.startsWith("image/"));
+				if (!type) continue;
+				const blob = await item.getType(type);
+				const extension = Object.keys(MIME).find((key) => MIME[key] === type);
+				const name = extension
+					? "clipboard-image." + extension
+					: "clipboard-image";
+				return new File([blob], name, { type });
+			}
+			const text = items.find((item) => item.types.includes("text/plain"));
+			if (!text) return "";
+			const blob = await text.getType("text/plain");
+			return await blob.text();
+		} catch {
+			// Some browsers allow reading text when reading other formats fails.
+		}
+	}
+	return clipboard.readText();
 }
 
 function isImageFile(file) {

@@ -13,31 +13,51 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Stage static site
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Build and minify static site
         run: |
-          mkdir -p dist
-          cp index.html style.css .nojekyll dist/
-          cp -r src i18n ICONS dist/
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+          mkdir -p dist/src dist/i18n
+          cp .nojekyll dist/
+          cp -r ICONS dist/
+          cp -r i18n/flags dist/i18n/
+          npm exec --yes --package=esbuild@0.27.3 -- esbuild \
+            src/app.js --bundle --format=esm --minify --charset=utf8 --outfile=dist/src/app.js
+          npm exec --yes --package=esbuild@0.27.3 -- esbuild \
+            style.css --minify --outfile=dist/style.css
+          npm exec --yes --package=html-minifier-terser@7.2.0 -- html-minifier-terser \
+            --collapse-whitespace --conservative-collapse --remove-comments \
+            --minify-js true --output dist/index.html index.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
 
       - name: Deploy to GitHub Pages
         id: deployment
